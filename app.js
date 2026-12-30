@@ -125,8 +125,9 @@ const japanBounds = L.latLngBounds([23.5, 122.5], [46.0, 146.5]);
 const map = L.map("map", { maxBounds: japanBounds, maxBoundsViscosity: 1.0, minZoom: 5, maxZoom: 18, worldCopyJump: false });
 map.fitBounds(japanBounds, { padding: [0, 0] });
 map.setMinZoom(map.getBoundsZoom(japanBounds));
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  attribution: "&copy; OpenStreetMap contributors",
+L.tileLayer("https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png", {
+  attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+  subdomains: "abcd",
   bounds: japanBounds,
   noWrap: true,
 }).addTo(map);
@@ -192,9 +193,13 @@ function renderPins() {
       }
       popup.appendChild(item);
     }
-    L.marker(center, { icon: pinIcon(isMatched ? "#d93025" : "#9aa0a6", group.length) }).addTo(pinLayer)
-      .bindTooltip(group.length > 1 ? `${group.length}件` : group[0].name)
+    const marker = L.marker(center, { icon: pinIcon(isMatched ? "#d93025" : "#9aa0a6", group.length) }).addTo(pinLayer)
       .bindPopup(popup, { maxWidth: 320 });
+    if (group.length === 1 && map.getZoom() >= 15) {
+      marker.bindTooltip(group[0].name, { permanent: true, direction: "right", offset: [14, -12], className: "pin-label" });
+    } else {
+      marker.bindTooltip(group.length > 1 ? `${group.length}件` : group[0].name);
+    }
   }
 }
 map.on("zoomend moveend", () => renderPins());
