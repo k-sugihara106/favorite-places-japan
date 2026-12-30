@@ -120,7 +120,6 @@ function render() {
     card.append(edit, del);
     $("places").appendChild(card);
   }
-  $("knowledgeText").value = allKnowledge();
 }
 
 // 追加・編集フォーム
@@ -131,7 +130,7 @@ function fillSelect(el, items) {
 fillSelect($("genre"), Object.keys(GENRES));
 fillSelect($("prefecture"), PREFECTURES.map(([p]) => p));
 const syncSubgenres = () => fillSelect($("subgenre"), GENRES[$("genre").value]);
-$("genre").onchange = () => { syncSubgenres(); updatePreview(); };
+$("genre").onchange = () => { syncSubgenres(); };
 syncSubgenres();
 
 function formPlace() {
@@ -150,8 +149,6 @@ function formPlace() {
     createdAt: existing?.createdAt || new Date().toISOString().slice(0, 10),
   };
 }
-function updatePreview() { $("preview").textContent = knowledgeText(formPlace()); }
-$("placeForm").addEventListener("input", updatePreview);
 
 function openForm(place) {
   $("placeForm").reset();
@@ -167,7 +164,6 @@ function openForm(place) {
     if (filter.genre) { $("genre").value = filter.genre; syncSubgenres(); }
     if (filter.subgenre) $("subgenre").value = filter.subgenre;
   }
-  updatePreview();
   $("placeDialog").showModal();
 }
 $("openForm").onclick = () => openForm(null);
@@ -181,8 +177,6 @@ $("placeForm").addEventListener("submit", (e) => {
 });
 
 $("search").oninput = (e) => { filter.search = e.target.value.trim(); render(); };
-$("toggleKnowledge").onclick = () => { $("knowledgePanel").hidden = !$("knowledgePanel").hidden; };
-$("copyKnowledge").onclick = () => navigator.clipboard.writeText(allKnowledge());
 $("downloadKnowledge").onclick = () => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([allKnowledge()], { type: "text/plain" }));

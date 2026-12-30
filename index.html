@@ -12,7 +12,7 @@
     <h1>お気に入りの店や場所</h1>
     <p>日本地図・地方・都道府県・ジャンルで探して、登録した内容はテキストナレッジとして貯まります。</p>
     <button id="openForm" type="button">＋ 追加する</button>
-    <button id="toggleKnowledge" type="button">貯まったテキストを見る</button>
+    <button id="downloadKnowledge" type="button">登録テキストをダウンロード</button>
   </header>
 
   <section aria-label="日本地図">
@@ -34,12 +34,6 @@
     <input id="search" type="search" placeholder="店名・市区町村・メモで検索">
   </section>
 
-  <section id="knowledgePanel" hidden>
-    <h2>テキストナレッジ</h2>
-    <textarea id="knowledgeText" rows="14" readonly></textarea>
-    <button id="copyKnowledge" type="button">全部コピー</button>
-    <button id="downloadKnowledge" type="button">.txtで保存</button>
-  </section>
 
   <main>
     <h2 id="listTitle">一覧</h2>
@@ -63,8 +57,6 @@
       </label>
       <label>おすすめポイント・メモ <textarea id="memo" rows="4"></textarea></label>
       <label>リンク <input id="url" type="url" placeholder="https://"></label>
-      <h3>保存されるテキストのプレビュー</h3>
-      <pre id="preview"></pre>
       <menu>
         <button value="cancel" formnovalidate>キャンセル</button>
         <button id="savePlace" value="default">保存する</button>
