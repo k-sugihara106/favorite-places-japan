@@ -1,7 +1,7 @@
 "use strict";
 
 // 自動保存先（Cloudflare Worker）のURL。設定するまでは空のまま。
-const KNOWLEDGE_API_URL = "";
+const KNOWLEDGE_API_URL = "https://favorite-places-knowledge.k-sugihara106.workers.dev";
 
 // 地方と47都道府県（ピンの位置は県庁所在地あたり）
 const REGIONS = {
