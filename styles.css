@@ -30,3 +30,5 @@ menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; }
 .pin-popup-address { color:#555; font-size:13px; margin-top:2px; }
 .pin-judge { display:inline-flex; gap:6px; align-items:center; font-size:14px; }
 .card .address { color:#555; }
+
+.area-pin .cluster { display:flex; align-items:center; justify-content:center; width:30px; height:30px; border:2px solid #fff; border-radius:50%; color:#fff; font-weight:700; font-size:14px; transform:none; box-shadow:0 1px 4px rgba(0,0,0,.4); }

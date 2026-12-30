@@ -41,6 +41,8 @@ function knowledgeText(place) {
     `状態: ${place.status}`,
     `おすすめ度: ${"★".repeat(Number(place.rating))}${"☆".repeat(5 - Number(place.rating))}`,
     place.address ? `住所: ${place.address}` : "",
+    place.lat && place.lng ? `緯度: ${place.lat}` : "",
+    place.lat && place.lng ? `経度: ${place.lng}` : "",
     place.memo ? `おすすめポイント: ${place.memo}` : "",
     place.url ? `リンク: ${place.url}` : "",
     `登録日: ${place.createdAt}`,
@@ -78,11 +80,25 @@ function parseKnowledge(text) {
       status: field("状態") || "行きたい",
       rating: String((field("おすすめ度").match(/★/g) || []).length || 5),
       address: field("住所"),
+      lat: field("緯度"),
+      lng: field("経度"),
       memo: field("おすすめポイント"),
       url: field("リンク"),
       createdAt: field("登録日") || new Date().toISOString().slice(0, 10),
     };
   }).filter((place) => place.name);
+}
+
+// 住所から緯度・経度を求める（実際の住所にピンを打つため）
+async function geocode(place) {
+  if (!place.address || (place.lat && place.lng)) return false;
+  try {
+    const res = await fetch(`https://msearch.gsi.go.jp/address-search/AddressSearch?q=${encodeURIComponent(place.address)}`);
+    const [hit] = await res.json();
+    if (!hit) return false;
+    [place.lng, place.lat] = hit.geometry.coordinates;
+    return true;
+  } catch { return false; }
 }
 
 let lastKnowledgeText = null;
@@ -98,6 +114,9 @@ async function loadKnowledge() {
     if (!text.trim()) return;
     places = parseKnowledge(text);
     save(); render();
+    let changed = false;
+    for (const place of places) changed = (await geocode(place)) || changed;
+    if (changed) { save(); render(); syncKnowledge(); }
   } catch { /* 通信できないときは今の表示のまま */ }
 }
 
@@ -118,33 +137,45 @@ L.polygon(
   { stroke: false, fillColor: "#aad3df", fillOpacity: 1, interactive: false },
 ).addTo(map);
 
-// おすすめされた地域のピン（該当地域は赤、それ以外はグレー）
+// 住所ごとのピン（表示範囲が近いものはまとめる。該当は赤、それ以外はグレー）
 const pinLayer = L.layerGroup().addTo(map);
-const pinIcon = (color) => L.divIcon({
+const pinIcon = (color, count) => L.divIcon({
   className: "area-pin",
-  html: `<span style="background:${color}"></span>`,
-  iconSize: [26, 26],
-  iconAnchor: [13, 24],
+  html: count > 1
+    ? `<span class="cluster" style="background:${color}">${count}</span>`
+    : `<span style="background:${color}"></span>`,
+  iconSize: [30, 30],
+  iconAnchor: [15, 27],
 });
 function renderPins() {
   pinLayer.clearLayers();
   const judge = $("pinJudge")?.checked !== false;
   const matched = new Set(filtered().map((place) => place.id));
-  const groups = new Map();
-  for (const place of places) {
-    const key = `${place.prefecture} ${place.area || ""}`.trim();
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(place);
+  const points = places.map((place) => {
+    const pref = PREFECTURES.find(([name]) => name === place.prefecture);
+    const lat = Number(place.lat) || pref?.[1];
+    const lng = Number(place.lng) || pref?.[2];
+    return lat && lng ? { place, latlng: L.latLng(lat, lng) } : null;
+  }).filter(Boolean);
+  // 今の表示範囲で、画面上48px以内にあるピンをまとめる
+  const clusters = [];
+  for (const point of points) {
+    const px = map.latLngToContainerPoint(point.latlng);
+    const cluster = clusters.find((c) => c.px.distanceTo(px) < 48);
+    if (cluster) cluster.items.push(point);
+    else clusters.push({ px, items: [point] });
   }
-  for (const [area, group] of groups) {
-    const pref = PREFECTURES.find(([name]) => name === group[0].prefecture);
-    if (!pref) continue;
-    const [, lat, lng] = pref;
+  for (const cluster of clusters) {
+    const group = cluster.items.map((item) => item.place);
+    const center = L.latLng(
+      cluster.items.reduce((sum, item) => sum + item.latlng.lat, 0) / cluster.items.length,
+      cluster.items.reduce((sum, item) => sum + item.latlng.lng, 0) / cluster.items.length,
+    );
     const isMatched = !judge || group.some((place) => matched.has(place.id));
     const popup = document.createElement("div");
     popup.className = "pin-popup";
     const title = document.createElement("strong");
-    title.textContent = `${area}（${group.length}件）`;
+    title.textContent = group.length > 1 ? `この付近のおすすめ（${group.length}件）` : group[0].name;
     popup.appendChild(title);
     for (const place of group) {
       const item = document.createElement("div");
@@ -161,11 +192,12 @@ function renderPins() {
       }
       popup.appendChild(item);
     }
-    L.marker([lat, lng], { icon: pinIcon(isMatched ? "#d93025" : "#9aa0a6") }).addTo(pinLayer)
-      .bindTooltip(`${area}（${group.length}件）`)
+    L.marker(center, { icon: pinIcon(isMatched ? "#d93025" : "#9aa0a6", group.length) }).addTo(pinLayer)
+      .bindTooltip(group.length > 1 ? `${group.length}件` : group[0].name)
       .bindPopup(popup, { maxWidth: 320 });
   }
 }
+map.on("zoomend moveend", () => renderPins());
 
 function chips(el, items, active, onClick) {
   el.innerHTML = "";
@@ -280,11 +312,14 @@ function openForm(place) {
 }
 $("openForm").onclick = () => openForm(null);
 
-$("placeForm").addEventListener("submit", (e) => {
+$("placeForm").addEventListener("submit", async (e) => {
   if (e.submitter?.id !== "savePlace") return;
   const place = formPlace();
   const i = places.findIndex((p) => p.id === place.id);
+  if (i >= 0 && places[i].address === place.address) { place.lat = places[i].lat; place.lng = places[i].lng; }
   if (i >= 0) places[i] = place; else places.unshift(place);
+  save(); render();
+  await geocode(place);
   save(); render(); syncKnowledge();
 });
 
