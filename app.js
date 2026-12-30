@@ -74,11 +74,14 @@ async function syncKnowledge() {
 }
 
 // 日本限定の地図
-const japanBounds = L.latLngBounds([20.0, 122.0], [46.0, 154.0]);
-const map = L.map("map", { maxBounds: japanBounds, maxBoundsViscosity: 1.0, minZoom: 5, maxZoom: 12 });
-map.fitBounds(japanBounds);
+const japanBounds = L.latLngBounds([23.5, 122.5], [46.0, 146.5]);
+const map = L.map("map", { maxBounds: japanBounds, maxBoundsViscosity: 1.0, minZoom: 5, maxZoom: 12, worldCopyJump: false });
+map.fitBounds(japanBounds, { padding: [0, 0] });
+map.setMinZoom(map.getBoundsZoom(japanBounds));
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   attribution: "&copy; OpenStreetMap contributors",
+  bounds: japanBounds,
+  noWrap: true,
 }).addTo(map);
 
 for (const [pref, lat, lng] of PREFECTURES) {
@@ -206,12 +209,4 @@ $("placeForm").addEventListener("submit", (e) => {
 });
 
 $("search").oninput = (e) => { filter.search = e.target.value.trim(); render(); };
-$("downloadKnowledge").onclick = () => {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([allKnowledge()], { type: "text/plain" }));
-  a.download = "favorite-places-knowledge.txt";
-  a.click();
-  URL.revokeObjectURL(a.href);
-};
-
 render();

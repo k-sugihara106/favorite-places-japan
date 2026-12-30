@@ -6,7 +6,7 @@ button, input, select, textarea { font: inherit; padding: 9px 12px; border-radiu
 button { cursor: pointer; background: #222; color: #fff; border-color: #222; }
 button.chip { background: #fff; color: #222; }
 button.chip.active { background: #e85d3f; color: #fff; border-color: #e85d3f; }
-#map { height: 460px; border-radius: 16px; overflow: hidden; border: 1px solid #d8c7b8; }
+#map { height: 460px; border-radius: 16px; overflow: hidden; border: 1px solid #d8c7b8; background: #aad3df; }
 .hint { color: #666; font-size: 14px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
 #search { width: 100%; }
