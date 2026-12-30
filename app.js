@@ -116,6 +116,26 @@ L.polygon(
   { stroke: false, fillColor: "#aad3df", fillOpacity: 1, interactive: false },
 ).addTo(map);
 
+// おすすめされた地域のピン
+const pinLayer = L.layerGroup().addTo(map);
+function renderPins() {
+  pinLayer.clearLayers();
+  const groups = new Map();
+  for (const place of places) {
+    const key = `${place.prefecture} ${place.area || ""}`.trim();
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(place);
+  }
+  for (const [area, group] of groups) {
+    const pref = PREFECTURES.find(([name]) => name === group[0].prefecture);
+    if (!pref) continue;
+    const [, lat, lng] = pref;
+    L.marker([lat, lng]).addTo(pinLayer)
+      .bindTooltip(`${area}（${group.length}件）`)
+      .bindPopup(group.map((place) => place.name).join("\n"));
+  }
+}
+
 function chips(el, items, active, onClick) {
   el.innerHTML = "";
   for (const item of items) {
@@ -153,9 +173,10 @@ function render() {
     filter.subgenre = s; render();
   });
 
+  renderPins();
   const list = filtered();
   $("listTitle").textContent = `一覧（${list.length}件）`;
-  $("places").innerHTML = list.length ? "" : "<p>まだ登録がありません。「＋ 追加する」から最初のお気に入りを追加してください。</p>";
+  $("places").innerHTML = list.length ? "" : "<p>まだ登録がありません。「＋ 申請する」から最初のお気に入りを申請してください。</p>";
   for (const p of list) {
     const card = document.createElement("article");
     card.className = "card";
@@ -169,18 +190,11 @@ function render() {
       a.href = p.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "リンクを開く";
       card.appendChild(a);
     }
-    const edit = document.createElement("button");
-    edit.textContent = "編集";
-    edit.onclick = () => openForm(p);
-    const del = document.createElement("button");
-    del.textContent = "削除";
-    del.onclick = () => { places = places.filter((x) => x.id !== p.id); save(); render(); syncKnowledge(); };
-    card.append(edit, del);
     $("places").appendChild(card);
   }
 }
 
-// 追加・編集フォーム
+// 申請フォーム
 function fillSelect(el, items) {
   el.innerHTML = "";
   for (const item of items) el.add(new Option(item, item));

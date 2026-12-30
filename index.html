@@ -11,7 +11,7 @@
   <header>
     <h1>お気に入りの店や場所</h1>
     <p>日本地図・地方・都道府県・ジャンルで探して、登録した内容はテキストナレッジとして貯まります。</p>
-    <button id="openForm" type="button">＋ 追加する</button>
+    <button id="openForm" type="button">＋ 申請する</button>
   </header>
 
   <section aria-label="日本地図">
@@ -41,7 +41,7 @@
 
   <dialog id="placeDialog">
     <form id="placeForm" method="dialog">
-      <h2>店や場所を追加</h2>
+      <h2>店や場所を申請</h2>
       <input type="hidden" id="placeId">
       <label>店名・場所名 <input id="name" required></label>
       <label>ジャンル <select id="genre"></select></label>
@@ -58,13 +58,13 @@
       <label>リンク <input id="url" type="url" placeholder="https://"></label>
       <menu>
         <button value="cancel" formnovalidate>キャンセル</button>
-        <button id="savePlace" value="default">保存する</button>
+        <button id="savePlace" value="default">申請する</button>
       </menu>
     </form>
   </dialog>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="japan-mask.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
