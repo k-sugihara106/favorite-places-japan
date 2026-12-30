@@ -40,6 +40,7 @@ function knowledgeText(place) {
     `場所: ${regionOf(place.prefecture)} / ${place.prefecture}${place.area ? " " + place.area : ""}`,
     `状態: ${place.status}`,
     `おすすめ度: ${"★".repeat(Number(place.rating))}${"☆".repeat(5 - Number(place.rating))}`,
+    place.address ? `住所: ${place.address}` : "",
     place.memo ? `おすすめポイント: ${place.memo}` : "",
     place.url ? `リンク: ${place.url}` : "",
     `登録日: ${place.createdAt}`,
@@ -76,6 +77,7 @@ function parseKnowledge(text) {
       genre, subgenre, prefecture, area,
       status: field("状態") || "行きたい",
       rating: String((field("おすすめ度").match(/★/g) || []).length || 5),
+      address: field("住所"),
       memo: field("おすすめポイント"),
       url: field("リンク"),
       createdAt: field("登録日") || new Date().toISOString().slice(0, 10),
@@ -116,10 +118,18 @@ L.polygon(
   { stroke: false, fillColor: "#aad3df", fillOpacity: 1, interactive: false },
 ).addTo(map);
 
-// おすすめされた地域のピン
+// おすすめされた地域のピン（該当地域は赤、それ以外はグレー）
 const pinLayer = L.layerGroup().addTo(map);
+const pinIcon = (color) => L.divIcon({
+  className: "area-pin",
+  html: `<span style="background:${color}"></span>`,
+  iconSize: [26, 26],
+  iconAnchor: [13, 24],
+});
 function renderPins() {
   pinLayer.clearLayers();
+  const judge = $("pinJudge")?.checked !== false;
+  const matched = new Set(filtered().map((place) => place.id));
   const groups = new Map();
   for (const place of places) {
     const key = `${place.prefecture} ${place.area || ""}`.trim();
@@ -130,9 +140,30 @@ function renderPins() {
     const pref = PREFECTURES.find(([name]) => name === group[0].prefecture);
     if (!pref) continue;
     const [, lat, lng] = pref;
-    L.marker([lat, lng]).addTo(pinLayer)
+    const isMatched = !judge || group.some((place) => matched.has(place.id));
+    const popup = document.createElement("div");
+    popup.className = "pin-popup";
+    const title = document.createElement("strong");
+    title.textContent = `${area}（${group.length}件）`;
+    popup.appendChild(title);
+    for (const place of group) {
+      const item = document.createElement("div");
+      item.className = "pin-popup-item";
+      const name = document.createElement("div");
+      name.className = "pin-popup-name";
+      name.textContent = place.name;
+      item.appendChild(name);
+      if (place.address) {
+        const address = document.createElement("div");
+        address.className = "pin-popup-address";
+        address.textContent = place.address;
+        item.appendChild(address);
+      }
+      popup.appendChild(item);
+    }
+    L.marker([lat, lng], { icon: pinIcon(isMatched ? "#d93025" : "#9aa0a6") }).addTo(pinLayer)
       .bindTooltip(`${area}（${group.length}件）`)
-      .bindPopup(group.map((place) => place.name).join("\n"));
+      .bindPopup(popup, { maxWidth: 320 });
   }
 }
 
@@ -180,10 +211,11 @@ function render() {
   for (const p of list) {
     const card = document.createElement("article");
     card.className = "card";
-    card.innerHTML = `<h3></h3><p class="meta"></p><p class="memo"></p>`;
+    card.innerHTML = `<h3></h3><p class="meta"></p><p class="address"></p><p class="memo"></p>`;
     card.querySelector("h3").textContent = p.name;
     card.querySelector(".meta").textContent =
       `${p.genre} > ${p.subgenre} / ${p.prefecture}${p.area ? " " + p.area : ""} / ${p.status} / おすすめ度${p.rating}`;
+    card.querySelector(".address").textContent = p.address || "";
     card.querySelector(".memo").textContent = p.memo || "";
     if (p.url) {
       const a = document.createElement("a");
@@ -221,6 +253,7 @@ function formPlace() {
     subgenre: $("subgenre").value,
     prefecture: $("prefecture").value,
     area: $("area").value.trim(),
+    address: $("address").value.trim(),
     status: $("status").value,
     rating: $("rating").value,
     memo: $("memo").value.trim(),
@@ -235,7 +268,7 @@ function openForm(place) {
   if (place) {
     $("name").value = place.name; $("genre").value = place.genre; syncSubgenres();
     $("subgenre").value = place.subgenre; $("prefecture").value = place.prefecture;
-    $("area").value = place.area; $("status").value = place.status;
+    $("area").value = place.area; $("address").value = place.address || ""; $("status").value = place.status;
     $("rating").value = place.rating; $("memo").value = place.memo; $("url").value = place.url;
   } else {
     syncSubgenres();
@@ -256,6 +289,7 @@ $("placeForm").addEventListener("submit", (e) => {
 });
 
 $("search").oninput = (e) => { filter.search = e.target.value.trim(); render(); };
+$("pinJudge").onchange = () => renderPins();
 render();
 loadKnowledge();
 setInterval(loadKnowledge, 60000);

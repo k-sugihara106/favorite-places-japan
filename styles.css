@@ -21,3 +21,12 @@ dialog label { display: block; margin: 12px 0; }
 dialog input, dialog select, dialog textarea { width: 100%; margin-top: 4px; }
 pre { white-space: pre-wrap; background: #fff8f0; padding: 12px; border-radius: 10px; }
 menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; }
+
+.area-pin span { display:block; width:22px; height:22px; border:2px solid #fff; border-radius:50% 50% 50% 0; transform:rotate(-45deg); box-shadow:0 1px 4px rgba(0,0,0,.4); }
+.pin-popup { min-width:220px; font-size:14px; line-height:1.5; }
+.pin-popup > strong { display:block; margin-bottom:8px; font-size:15px; }
+.pin-popup-item { padding:8px 0; border-top:1px solid #e0e0e0; }
+.pin-popup-name { font-weight:700; }
+.pin-popup-address { color:#555; font-size:13px; margin-top:2px; }
+.pin-judge { display:inline-flex; gap:6px; align-items:center; font-size:14px; }
+.card .address { color:#555; }

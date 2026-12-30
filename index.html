@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>お気に入りの店や場所</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
   <header>
@@ -16,7 +16,8 @@
 
   <section aria-label="日本地図">
     <div id="map"></div>
-    <p class="hint">地図は日本限定表示です。</p>
+    <p class="hint">地図は日本限定表示です。おすすめ地域のピンは、絞り込みに該当すると赤、それ以外はグレーになります。</p>
+    <label class="pin-judge"><input type="checkbox" id="pinJudge" checked> ピンの色分け（地域判定）</label>
   </section>
 
   <section>
@@ -48,6 +49,7 @@
       <label>種類 <select id="subgenre"></select></label>
       <label>都道府県 <select id="prefecture"></select></label>
       <label>市区町村・エリア <input id="area" placeholder="例：千葉市、勝田台"></label>
+      <label>住所 <input id="address" placeholder="例：東京都千代田区神田佐久間町3-37-4 酒販会館 B1F"></label>
       <label>状態
         <select id="status"><option>行った</option><option>行きたい</option></select>
       </label>
@@ -65,6 +67,6 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="japan-mask.js?v=2"></script>
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
