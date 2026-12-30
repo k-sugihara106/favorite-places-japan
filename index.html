@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>お気に入りの店や場所</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>お気に入りの店や場所</h1>
+    <p>日本地図・地方・都道府県・ジャンルで探して、登録した内容はテキストナレッジとして貯まります。</p>
+    <button id="openForm" type="button">＋ 追加する</button>
+    <button id="toggleKnowledge" type="button">貯まったテキストを見る</button>
+  </header>
+
+  <section aria-label="日本地図">
+    <div id="map"></div>
+    <p class="hint">地図は日本限定表示です。都道府県のピンをタッチすると絞り込めます。</p>
+  </section>
+
+  <section>
+    <h2>地方</h2>
+    <div id="regions" class="chips"></div>
+    <h2>都道府県</h2>
+    <div id="prefectures" class="chips"></div>
+  </section>
+
+  <section>
+    <h2>ジャンル</h2>
+    <div id="genres" class="chips"></div>
+    <div id="subgenres" class="chips"></div>
+    <input id="search" type="search" placeholder="店名・市区町村・メモで検索">
+  </section>
+
+  <section id="knowledgePanel" hidden>
+    <h2>テキストナレッジ</h2>
+    <textarea id="knowledgeText" rows="14" readonly></textarea>
+    <button id="copyKnowledge" type="button">全部コピー</button>
+    <button id="downloadKnowledge" type="button">.txtで保存</button>
+  </section>
+
+  <main>
+    <h2 id="listTitle">一覧</h2>
+    <div id="places"></div>
+  </main>
+
+  <dialog id="placeDialog">
+    <form id="placeForm" method="dialog">
+      <h2>店や場所を追加</h2>
+      <input type="hidden" id="placeId">
+      <label>店名・場所名 <input id="name" required></label>
+      <label>ジャンル <select id="genre"></select></label>
+      <label>種類 <select id="subgenre"></select></label>
+      <label>都道府県 <select id="prefecture"></select></label>
+      <label>市区町村・エリア <input id="area" placeholder="例：千葉市、勝田台"></label>
+      <label>状態
+        <select id="status"><option>行った</option><option>行きたい</option></select>
+      </label>
+      <label>おすすめ度
+        <select id="rating"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select>
+      </label>
+      <label>おすすめポイント・メモ <textarea id="memo" rows="4"></textarea></label>
+      <label>リンク <input id="url" type="url" placeholder="https://"></label>
+      <h3>保存されるテキストのプレビュー</h3>
+      <pre id="preview"></pre>
+      <menu>
+        <button value="cancel" formnovalidate>キャンセル</button>
+        <button id="savePlace" value="default">保存する</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

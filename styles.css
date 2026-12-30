@@ -1,0 +1,23 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: #fff8f0; color: #222; }
+header, section, main { max-width: 960px; margin: 0 auto; padding: 16px; }
+h1 { margin-bottom: 4px; }
+button, input, select, textarea { font: inherit; padding: 9px 12px; border-radius: 10px; border: 1px solid #d8c7b8; background: #fff; }
+button { cursor: pointer; background: #222; color: #fff; border-color: #222; }
+button.chip { background: #fff; color: #222; }
+button.chip.active { background: #e85d3f; color: #fff; border-color: #e85d3f; }
+#map { height: 460px; border-radius: 16px; overflow: hidden; border: 1px solid #d8c7b8; }
+.hint { color: #666; font-size: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
+#search { width: 100%; }
+#places { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.card { background: #fff; border: 1px solid #eadfce; border-radius: 16px; padding: 16px; }
+.card h3 { margin: 0 0 8px; }
+.meta { color: #666; font-size: 14px; }
+.card button { margin-right: 6px; margin-top: 10px; }
+textarea { width: 100%; }
+dialog { border: none; border-radius: 16px; width: min(560px, 92vw); }
+dialog label { display: block; margin: 12px 0; }
+dialog input, dialog select, dialog textarea { width: 100%; margin-top: 4px; }
+pre { white-space: pre-wrap; background: #fff8f0; padding: 12px; border-radius: 10px; }
+menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; }

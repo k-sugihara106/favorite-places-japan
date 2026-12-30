@@ -1,0 +1,194 @@
+"use strict";
+
+// 地方と47都道府県（ピンの位置は県庁所在地あたり）
+const REGIONS = {
+  "北海道": [["北海道", 43.06, 141.35]],
+  "東北": [["青森県",40.82,140.74],["岩手県",39.70,141.15],["宮城県",38.27,140.87],["秋田県",39.72,140.10],["山形県",38.24,140.36],["福島県",37.75,140.47]],
+  "関東": [["茨城県",36.34,140.45],["栃木県",36.57,139.88],["群馬県",36.39,139.06],["埼玉県",35.86,139.65],["千葉県",35.61,140.12],["東京都",35.68,139.69],["神奈川県",35.45,139.64]],
+  "中部": [["新潟県",37.90,139.02],["富山県",36.70,137.21],["石川県",36.59,136.63],["福井県",36.07,136.22],["山梨県",35.66,138.57],["長野県",36.65,138.18],["岐阜県",35.39,136.72],["静岡県",34.98,138.38],["愛知県",35.18,136.91]],
+  "近畿": [["三重県",34.73,136.51],["滋賀県",35.00,135.87],["京都府",35.02,135.76],["大阪府",34.69,135.50],["兵庫県",34.69,135.18],["奈良県",34.69,135.83],["和歌山県",34.23,135.17]],
+  "中国": [["鳥取県",35.50,134.24],["島根県",35.47,133.05],["岡山県",34.66,133.93],["広島県",34.40,132.46],["山口県",34.19,131.47]],
+  "四国": [["徳島県",34.07,134.56],["香川県",34.34,134.04],["愛媛県",33.84,132.77],["高知県",33.55,133.53]],
+  "九州・沖縄": [["福岡県",33.61,130.42],["佐賀県",33.25,130.30],["長崎県",32.75,129.87],["熊本県",32.79,130.74],["大分県",33.24,131.61],["宮崎県",31.91,131.42],["鹿児島県",31.56,130.56],["沖縄県",26.21,127.68]],
+};
+
+const GENRES = {
+  "音楽": ["ロック", "ジャズ", "クラシック", "ポップス", "アニソン", "ヒップホップ", "クラブ・DJ", "ライブハウス", "レコード店"],
+  "食べ物": ["ラーメン", "寿司", "焼肉", "カフェ・スイーツ", "居酒屋", "パン", "その他"],
+  "お酒": ["日本酒", "ワイン", "ウイスキー", "ビール", "焼酎", "カクテル", "その他"],
+  "洋服": ["ストリート", "アメカジ", "古着", "モード", "アウトドア", "その他"],
+  "その他": ["雑貨", "本・漫画", "映画", "温泉", "観光", "その他"],
+};
+
+const PREFECTURES = Object.values(REGIONS).flat();
+const regionOf = (pref) => Object.keys(REGIONS).find((r) => REGIONS[r].some(([p]) => p === pref)) || "";
+
+let places = JSON.parse(localStorage.getItem("favoritePlaces") || "[]");
+let filter = { region: "", prefecture: "", genre: "", subgenre: "", search: "" };
+
+const $ = (id) => document.getElementById(id);
+const save = () => localStorage.setItem("favoritePlaces", JSON.stringify(places));
+
+// 登録内容をテキスト形式のナレッジにする
+function knowledgeText(place) {
+  return [
+    `店名・場所名: ${place.name}`,
+    `ジャンル: ${place.genre} > ${place.subgenre}`,
+    `場所: ${regionOf(place.prefecture)} / ${place.prefecture}${place.area ? " " + place.area : ""}`,
+    `状態: ${place.status}`,
+    `おすすめ度: ${"★".repeat(Number(place.rating))}${"☆".repeat(5 - Number(place.rating))}`,
+    place.memo ? `おすすめポイント: ${place.memo}` : "",
+    place.url ? `リンク: ${place.url}` : "",
+    `登録日: ${place.createdAt}`,
+  ].filter(Boolean).join("\n");
+}
+const allKnowledge = () => places.map(knowledgeText).join("\n\n---\n\n");
+
+// 日本限定の地図
+const japanBounds = L.latLngBounds([20.0, 122.0], [46.0, 154.0]);
+const map = L.map("map", { maxBounds: japanBounds, maxBoundsViscosity: 1.0, minZoom: 5, maxZoom: 12 });
+map.fitBounds(japanBounds);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  attribution: "&copy; OpenStreetMap contributors",
+}).addTo(map);
+
+for (const [pref, lat, lng] of PREFECTURES) {
+  L.marker([lat, lng]).addTo(map)
+    .bindTooltip(pref)
+    .on("click", () => { filter.prefecture = pref; filter.region = regionOf(pref); render(); });
+}
+
+function chips(el, items, active, onClick) {
+  el.innerHTML = "";
+  for (const item of items) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip" + (item === active ? " active" : "");
+    b.textContent = item || "すべて";
+    b.onclick = () => onClick(item);
+    el.appendChild(b);
+  }
+}
+
+function filtered() {
+  return places.filter((p) =>
+    (!filter.region || regionOf(p.prefecture) === filter.region) &&
+    (!filter.prefecture || p.prefecture === filter.prefecture) &&
+    (!filter.genre || p.genre === filter.genre) &&
+    (!filter.subgenre || p.subgenre === filter.subgenre) &&
+    (!filter.search || `${p.name} ${p.area} ${p.memo}`.includes(filter.search))
+  );
+}
+
+function render() {
+  chips($("regions"), ["", ...Object.keys(REGIONS)], filter.region, (r) => {
+    filter.region = r; filter.prefecture = ""; render();
+  });
+  const prefs = filter.region ? REGIONS[filter.region].map(([p]) => p) : PREFECTURES.map(([p]) => p);
+  chips($("prefectures"), ["", ...prefs], filter.prefecture, (p) => {
+    filter.prefecture = p; if (p) filter.region = regionOf(p); render();
+  });
+  chips($("genres"), ["", ...Object.keys(GENRES)], filter.genre, (g) => {
+    filter.genre = g; filter.subgenre = ""; render();
+  });
+  chips($("subgenres"), filter.genre ? ["", ...GENRES[filter.genre]] : [], filter.subgenre, (s) => {
+    filter.subgenre = s; render();
+  });
+
+  const list = filtered();
+  $("listTitle").textContent = `一覧（${list.length}件）`;
+  $("places").innerHTML = list.length ? "" : "<p>まだ登録がありません。「＋ 追加する」から最初のお気に入りを追加してください。</p>";
+  for (const p of list) {
+    const card = document.createElement("article");
+    card.className = "card";
+    card.innerHTML = `<h3></h3><p class="meta"></p><p class="memo"></p>`;
+    card.querySelector("h3").textContent = p.name;
+    card.querySelector(".meta").textContent =
+      `${p.genre} > ${p.subgenre} / ${p.prefecture}${p.area ? " " + p.area : ""} / ${p.status} / おすすめ度${p.rating}`;
+    card.querySelector(".memo").textContent = p.memo || "";
+    if (p.url) {
+      const a = document.createElement("a");
+      a.href = p.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "リンクを開く";
+      card.appendChild(a);
+    }
+    const edit = document.createElement("button");
+    edit.textContent = "編集";
+    edit.onclick = () => openForm(p);
+    const del = document.createElement("button");
+    del.textContent = "削除";
+    del.onclick = () => { places = places.filter((x) => x.id !== p.id); save(); render(); };
+    card.append(edit, del);
+    $("places").appendChild(card);
+  }
+  $("knowledgeText").value = allKnowledge();
+}
+
+// 追加・編集フォーム
+function fillSelect(el, items) {
+  el.innerHTML = "";
+  for (const item of items) el.add(new Option(item, item));
+}
+fillSelect($("genre"), Object.keys(GENRES));
+fillSelect($("prefecture"), PREFECTURES.map(([p]) => p));
+const syncSubgenres = () => fillSelect($("subgenre"), GENRES[$("genre").value]);
+$("genre").onchange = () => { syncSubgenres(); updatePreview(); };
+syncSubgenres();
+
+function formPlace() {
+  const existing = places.find((p) => p.id === $("placeId").value);
+  return {
+    id: $("placeId").value || crypto.randomUUID(),
+    name: $("name").value.trim(),
+    genre: $("genre").value,
+    subgenre: $("subgenre").value,
+    prefecture: $("prefecture").value,
+    area: $("area").value.trim(),
+    status: $("status").value,
+    rating: $("rating").value,
+    memo: $("memo").value.trim(),
+    url: $("url").value.trim(),
+    createdAt: existing?.createdAt || new Date().toISOString().slice(0, 10),
+  };
+}
+function updatePreview() { $("preview").textContent = knowledgeText(formPlace()); }
+$("placeForm").addEventListener("input", updatePreview);
+
+function openForm(place) {
+  $("placeForm").reset();
+  $("placeId").value = place?.id || "";
+  if (place) {
+    $("name").value = place.name; $("genre").value = place.genre; syncSubgenres();
+    $("subgenre").value = place.subgenre; $("prefecture").value = place.prefecture;
+    $("area").value = place.area; $("status").value = place.status;
+    $("rating").value = place.rating; $("memo").value = place.memo; $("url").value = place.url;
+  } else {
+    syncSubgenres();
+    if (filter.prefecture) $("prefecture").value = filter.prefecture;
+    if (filter.genre) { $("genre").value = filter.genre; syncSubgenres(); }
+    if (filter.subgenre) $("subgenre").value = filter.subgenre;
+  }
+  updatePreview();
+  $("placeDialog").showModal();
+}
+$("openForm").onclick = () => openForm(null);
+
+$("placeForm").addEventListener("submit", (e) => {
+  if (e.submitter?.id !== "savePlace") return;
+  const place = formPlace();
+  const i = places.findIndex((p) => p.id === place.id);
+  if (i >= 0) places[i] = place; else places.unshift(place);
+  save(); render();
+});
+
+$("search").oninput = (e) => { filter.search = e.target.value.trim(); render(); };
+$("toggleKnowledge").onclick = () => { $("knowledgePanel").hidden = !$("knowledgePanel").hidden; };
+$("copyKnowledge").onclick = () => navigator.clipboard.writeText(allKnowledge());
+$("downloadKnowledge").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([allKnowledge()], { type: "text/plain" }));
+  a.download = "favorite-places-knowledge.txt";
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+render();
