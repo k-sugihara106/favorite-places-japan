@@ -47,30 +47,56 @@ function knowledgeText(place) {
 }
 const allKnowledge = () => places.map(knowledgeText).join("\n\n---\n\n");
 
-// 貯まったテキストを非公開リポジトリへ自動保存する（Web上には表示しない）
+// 貯まったテキストを非公開リポジトリへ自動保存する（合言葉なし）
 async function syncKnowledge() {
   if (!KNOWLEDGE_API_URL) return;
-  let code = localStorage.getItem("knowledgeAccessCode");
-  if (!code) {
-    code = prompt("自動保存の合言葉を入力してください");
-    if (!code) return;
-    localStorage.setItem("knowledgeAccessCode", code);
-  }
   try {
     const res = await fetch(KNOWLEDGE_API_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Access-Code": code },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text: allKnowledge() }),
     });
-    if (res.status === 401) {
-      localStorage.removeItem("knowledgeAccessCode");
-      alert("合言葉が違うため、自動保存できませんでした");
-    } else if (!res.ok) {
-      alert("自動保存に失敗しました。あとでもう一度登録・編集すると再送されます");
-    }
+    if (!res.ok) alert("自動保存に失敗しました。あとでもう一度登録・編集すると再送されます");
   } catch {
     alert("自動保存に失敗しました。通信を確認してください");
   }
+}
+
+// ナレッジのテキストを登録データに戻す
+function parseKnowledge(text) {
+  return text.split(/\n---\n/).map((block) => block.trim()).filter(Boolean).map((block, i) => {
+    const field = (label) => (block.match(new RegExp(`^${label}: (.*)$`, "m")) || [])[1] || "";
+    const [genre = "その他", subgenre = "その他"] = field("ジャンル").split(" > ");
+    const placeText = field("場所");
+    const prefecture = PREFECTURES.map(([name]) => name).find((name) => placeText.includes(name)) || "東京都";
+    const area = placeText.split(prefecture)[1]?.trim() || "";
+    return {
+      id: `knowledge-${i}-${field("店名・場所名")}`,
+      name: field("店名・場所名"),
+      genre, subgenre, prefecture, area,
+      status: field("状態") || "行きたい",
+      rating: String((field("おすすめ度").match(/★/g) || []).length || 5),
+      memo: field("おすすめポイント"),
+      url: field("リンク"),
+      createdAt: field("登録日") || new Date().toISOString().slice(0, 10),
+    };
+  }).filter((place) => place.name);
+}
+
+let lastKnowledgeText = null;
+// ナレッジを定期的に読み取り、Webサイトへ反映する
+async function loadKnowledge() {
+  if (!KNOWLEDGE_API_URL || document.querySelector("dialog[open]")) return;
+  try {
+    const res = await fetch(KNOWLEDGE_API_URL);
+    if (!res.ok) return;
+    const { text } = await res.json();
+    if (typeof text !== "string" || text === lastKnowledgeText) return;
+    lastKnowledgeText = text;
+    if (!text.trim()) return;
+    places = parseKnowledge(text);
+    save(); render();
+  } catch { /* 通信できないときは今の表示のまま */ }
 }
 
 // 日本限定の地図
@@ -210,3 +236,5 @@ $("placeForm").addEventListener("submit", (e) => {
 
 $("search").oninput = (e) => { filter.search = e.target.value.trim(); render(); };
 render();
+loadKnowledge();
+setInterval(loadKnowledge, 60000);
