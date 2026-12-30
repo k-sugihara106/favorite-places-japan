@@ -90,12 +90,6 @@ L.polygon(
   { stroke: false, fillColor: "#aad3df", fillOpacity: 1, interactive: false },
 ).addTo(map);
 
-for (const [pref, lat, lng] of PREFECTURES) {
-  L.marker([lat, lng]).addTo(map)
-    .bindTooltip(pref)
-    .on("click", () => { filter.prefecture = pref; filter.region = regionOf(pref); render(); });
-}
-
 function chips(el, items, active, onClick) {
   el.innerHTML = "";
   for (const item of items) {
