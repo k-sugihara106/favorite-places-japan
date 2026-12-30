@@ -125,9 +125,9 @@ const japanBounds = L.latLngBounds([23.5, 122.5], [46.0, 146.5]);
 const map = L.map("map", { maxBounds: japanBounds, maxBoundsViscosity: 1.0, minZoom: 5, maxZoom: 18, worldCopyJump: false });
 map.fitBounds(japanBounds, { padding: [0, 0] });
 map.setMinZoom(map.getBoundsZoom(japanBounds));
-L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
-  attribution: "Tiles &copy; Esri",
-  maxNativeZoom: 16,
+L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", {
+  attribution: "国土地理院",
+  maxNativeZoom: 18,
   bounds: japanBounds,
   noWrap: true,
 }).addTo(map);
