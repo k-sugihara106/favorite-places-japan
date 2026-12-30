@@ -122,7 +122,7 @@ async function loadKnowledge() {
 
 // 日本限定の地図
 const japanBounds = L.latLngBounds([23.5, 122.5], [46.0, 146.5]);
-const map = L.map("map", { maxBounds: japanBounds, maxBoundsViscosity: 1.0, minZoom: 5, maxZoom: 12, worldCopyJump: false });
+const map = L.map("map", { maxBounds: japanBounds, maxBoundsViscosity: 1.0, minZoom: 5, maxZoom: 18, worldCopyJump: false });
 map.fitBounds(japanBounds, { padding: [0, 0] });
 map.setMinZoom(map.getBoundsZoom(japanBounds));
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
