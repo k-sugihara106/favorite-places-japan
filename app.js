@@ -1,5 +1,8 @@
 "use strict";
 
+// 自動保存先（Cloudflare Worker）のURL。設定するまでは空のまま。
+const KNOWLEDGE_API_URL = "";
+
 // 地方と47都道府県（ピンの位置は県庁所在地あたり）
 const REGIONS = {
   "北海道": [["北海道", 43.06, 141.35]],
@@ -43,6 +46,32 @@ function knowledgeText(place) {
   ].filter(Boolean).join("\n");
 }
 const allKnowledge = () => places.map(knowledgeText).join("\n\n---\n\n");
+
+// 貯まったテキストを非公開リポジトリへ自動保存する（Web上には表示しない）
+async function syncKnowledge() {
+  if (!KNOWLEDGE_API_URL) return;
+  let code = localStorage.getItem("knowledgeAccessCode");
+  if (!code) {
+    code = prompt("自動保存の合言葉を入力してください");
+    if (!code) return;
+    localStorage.setItem("knowledgeAccessCode", code);
+  }
+  try {
+    const res = await fetch(KNOWLEDGE_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Access-Code": code },
+      body: JSON.stringify({ text: allKnowledge() }),
+    });
+    if (res.status === 401) {
+      localStorage.removeItem("knowledgeAccessCode");
+      alert("合言葉が違うため、自動保存できませんでした");
+    } else if (!res.ok) {
+      alert("自動保存に失敗しました。あとでもう一度登録・編集すると再送されます");
+    }
+  } catch {
+    alert("自動保存に失敗しました。通信を確認してください");
+  }
+}
 
 // 日本限定の地図
 const japanBounds = L.latLngBounds([20.0, 122.0], [46.0, 154.0]);
@@ -116,7 +145,7 @@ function render() {
     edit.onclick = () => openForm(p);
     const del = document.createElement("button");
     del.textContent = "削除";
-    del.onclick = () => { places = places.filter((x) => x.id !== p.id); save(); render(); };
+    del.onclick = () => { places = places.filter((x) => x.id !== p.id); save(); render(); syncKnowledge(); };
     card.append(edit, del);
     $("places").appendChild(card);
   }
@@ -173,7 +202,7 @@ $("placeForm").addEventListener("submit", (e) => {
   const place = formPlace();
   const i = places.findIndex((p) => p.id === place.id);
   if (i >= 0) places[i] = place; else places.unshift(place);
-  save(); render();
+  save(); render(); syncKnowledge();
 });
 
 $("search").oninput = (e) => { filter.search = e.target.value.trim(); render(); };
