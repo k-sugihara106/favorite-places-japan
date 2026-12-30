@@ -84,6 +84,12 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   noWrap: true,
 }).addTo(map);
 
+// 日本の陸地以外を海の色で覆い、周辺国を表示しない
+L.polygon(
+  [[[-90, -180], [-90, 180], [90, 180], [90, -180]], ...JAPAN_POLYGONS],
+  { stroke: false, fillColor: "#aad3df", fillOpacity: 1, interactive: false },
+).addTo(map);
+
 for (const [pref, lat, lng] of PREFECTURES) {
   L.marker([lat, lng]).addTo(map)
     .bindTooltip(pref)
